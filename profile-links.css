@@ -1,0 +1,10 @@
+/* 2026-12-01 — 履歷入口；僅作用於新增元件，不修改原有文章樣式。 */
+.profile-discovery{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px 26px;margin:24px 0;padding:22px 24px;border:1px solid #d9d6ce;border-radius:12px;background:#fbf9f5;color:#303e36;}
+.profile-discovery>div{flex:1 1 240px;min-width:0;}
+.profile-discovery .profile-kicker{display:block;font-size:.72rem;font-weight:600;letter-spacing:.13em;color:#58695e;margin:0 0 6px;}
+.profile-discovery strong{display:block;font-size:1.12rem;line-height:1.5;font-weight:600;}
+.profile-discovery p{margin:5px 0 0;font-size:.91rem;line-height:1.65;color:#52605a;}
+.profile-discovery a{color:#355e50;font-weight:600;white-space:normal;}
+.profile-inline-link{margin:12px 0 0;}
+.profile-after-article{margin-top:38px;margin-bottom:20px;}
+@media(max-width:600px){.profile-discovery{padding:17px 18px;gap:12px}.profile-discovery>div{flex-basis:100%}.profile-discovery a{width:100%;}}
