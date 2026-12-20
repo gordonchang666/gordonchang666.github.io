@@ -7,6 +7,9 @@
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const categories = data.categories;
   let searchQuery = '';
+  // Only pre-generated pages use individual URLs; future posts retain the legacy route.
+  const permanentSlugs = new Set(["the-desire-to-be-needed-20261219", "the-time-of-a-dance-20261217", "denken-20261217", "scu-ai-university-20261216", "if-i-could-start-over-20261214", "afraid-of-becoming-raju-20261210", "ghost-tag-20261206", "twse-visit-20261202", "piano-dialogue-with-myself-20261201", "within-our-means-20261130", "no-wings-so-what", "fear-a-sign-of-being-alive", "qin-yuan-wei-liao", "stage-beyond-music-remains", "you-gotta-win-it", "old-fox-ice-water-and-razor", "believe-in-myself-once", "may-i-be-a-taiwan-flower", "let-the-music-flow", "our-life-lines-crossed", "hello-im-gordon", "we-were-together"]);
+  const permanentPath = p => permanentSlugs.has(p.slug) ? 'article-' + p.slug + '.html' : '';
   const normalize = value => String(value ?? '').normalize('NFKC').toLocaleLowerCase();
   const searchInput = $('#post-search');
   const categoryName = id => id === 'about' ? '認識我' : (categories.find(c => c.id === id)?.name || '文章');
@@ -61,7 +64,7 @@
     $('#posts-list').innerHTML = posts.length ? posts.map((p,i) => {
       const catName = categoryName(p.category);
       const image = p.coverImage ? `<img class="post-thumb-image" src="${esc(p.coverImage)}" alt="${esc(p.title)}封面" loading="lazy">` : `<div class="post-thumb-art" aria-hidden="true"><span>✦</span><div></div><small>GORDON'S JOURNAL</small></div>`;
-      const articleLink = p.externalUrl || `#read/${encodeURIComponent(p.slug)}`;
+      const articleLink = p.externalUrl || permanentPath(p) || `#read/${encodeURIComponent(p.slug)}`;
       return `<article class="post-card ${i===0 ? 'featured-post' : ''}"><a href="${esc(articleLink)}" class="post-card-link">
         <div class="post-thumb">${image}</div><div class="post-card-text"><div class="post-meta">${esc(catName)} <span>／</span> ${esc(p.date)}</div><h3>${esc(p.title)}</h3><p class="post-subtitle">${esc(p.subtitle)}</p><p class="post-excerpt">${esc(p.excerpt)}</p><span class="read-more">閱讀全文 <span>↗</span></span></div>
       </a></article>`;
@@ -86,7 +89,7 @@
       ${cover}
       <div class="article-prose">${p.paragraphs.map(text => `<p>${esc(text)}</p>`).join('')}</div>
       <p class="article-footnote">${esc(p.footnote || '')}</p>
-      <div class="article-endmark">✳</div><div class="article-bottom"><p>感謝你讀到這裡。</p><a href="#journal">← 繼續閱讀其他作品</a></div>
+      <div class="article-endmark">✳</div><div class="article-bottom">${permanentPath(p) ? `<p><a href="${esc(permanentPath(p))}">本篇永久網址</a></p>` : ''}<p>感謝你讀到這裡。</p><a href="#journal">← 繼續閱讀其他作品</a></div>
     </article>`;
   }
 
@@ -121,7 +124,9 @@
       });
     }
   }
-  searchInput?.addEventListener('input', () => { searchQuery = searchInput.value; renderPosts(); });
+  const updateSearch = () => { searchQuery = searchInput.value.slice(0,300); renderPosts(); };
+  searchInput?.addEventListener('input', event => { if (!event.isComposing) updateSearch(); });
+  searchInput?.addEventListener('compositionend', updateSearch);
   $('.skip-link')?.addEventListener('click', event => {
     event.preventDefault();
     const destination = $('#article-view').hidden ? $('#home-view') : $('#article-body');

@@ -1,0 +1,18 @@
+/* Static article/archive layer: no JavaScript or dependencies. */
+.gordon-static-page .header-inner { flex-wrap:wrap; }
+.gordon-static-page .site-nav { flex-wrap:wrap; }
+.gordon-static-page .article-prose p { white-space:pre-line; }
+.gordon-static-page .article-shell { min-width:0; }
+.gordon-static-page .article-byline time { font-variant-numeric:tabular-nums; }
+.gordon-static-page .back-link { color:#355e50; text-decoration:underline; text-underline-offset:.2em; }
+.gordon-archive { max-width:850px; padding-block:48px 72px; }
+.gordon-archive h1 { font:600 clamp(1.85rem,5vw,3rem)/1.45 var(--serif); margin-bottom:18px; }
+.gordon-archive a { text-decoration:underline; text-underline-offset:.2em; color:#355e50; }
+.gordon-archive-list { list-style:none; padding:0; margin:30px 0 0; }
+.gordon-archive-item { border-top:1px solid #d8d1c5; padding:24px 0; }
+.gordon-archive-item h2 { font:600 clamp(1.25rem,3vw,1.65rem)/1.55 var(--serif); margin:6px 0 8px; }
+.gordon-archive-item p { margin:4px 0 10px; }
+.gordon-archive-item p:empty { display:none; }
+.gordon-archive-meta { color:#515b53; font-size:.9rem; }
+.gordon-archive-item a { display:inline-block; min-height:24px; }
+@media(max-width:720px){.gordon-archive{padding-block:32px 48px}.gordon-static-page .site-nav{margin-left:0}}

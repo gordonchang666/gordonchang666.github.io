@@ -55,3 +55,13 @@ main, section, article, nav, .post-card, .post-card-text, .issue-card > * { min-
 @media (forced-colors:active) {
   :where(a, button, input, [tabindex]):focus-visible { outline-color:Highlight !important; box-shadow:none !important; }
 }
+
+/* Second accessibility review: measured contrast and text zoom improvements. */
+:root { --accent:#7b4534; }
+.ticker i { color:#515b53; }
+.article-cover-pending { color:#263a31; }
+.header-inner { height:auto; min-height:89px; padding-block:12px; }
+.site-nav a { min-height:24px; display:inline-flex; align-items:center; }
+.hero-actions { flex-wrap:wrap; }
+.primary-btn { min-width:0; max-width:100%; white-space:normal; }
+@media(max-width:720px){.header-inner{min-height:0}.site-nav{width:100%}.site-nav a{min-height:44px}}
