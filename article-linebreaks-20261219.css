@@ -1,0 +1,2 @@
+/* Preserve author-supplied line breaks within article paragraphs. */
+.article-prose p { white-space: pre-line; }
