@@ -25,7 +25,7 @@
     } catch (_) { return false; }
   };
 
-  // Images may use normal HTTPS URLs or ordinary same-site relative paths.
+  // Images must use HTTPS on this site; block remote tracking and unsafe schemes.
   // javascript:, data:, blob:, file:, and protocol-relative URLs are not accepted
   // from editable content. CSS data-URI decorations remain unaffected.
   const safeImageUrl = value => {
@@ -33,7 +33,7 @@
     if (/^[\s\\]|[\x00-\x1f\x7f]/.test(value) || value.includes('\\') || value.startsWith('//')) return false;
     try {
       const url = new URL(value, window.location.href);
-      return url.protocol === 'https:' && !url.username && !url.password;
+      return url.origin === window.location.origin && url.protocol === 'https:' && !url.username && !url.password && !url.search && !url.hash && /\.(?:png|jpe?g|webp|gif|avif|svg)$/i.test(url.pathname);
     } catch (_) { return false; }
   };
 

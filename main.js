@@ -6,6 +6,9 @@
   const $ = (selector) => document.querySelector(selector);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const categories = data.categories;
+  let searchQuery = '';
+  const normalize = value => String(value ?? '').normalize('NFKC').toLocaleLowerCase();
+  const searchInput = $('#post-search');
   const categoryName = id => id === 'about' ? '認識我' : (categories.find(c => c.id === id)?.name || '文章');
   let activeCategory = 'all';
 
@@ -31,12 +34,7 @@
   }
   $('#social-area').innerHTML = socialLinks.length ? socialLinks.join('') : '<p class="social-pending">社群與合作聯絡方式尚待設定。</p>';
 
-  // Four category cards fit naturally in a balanced 2×2 desktop layout.
-  if (categories.length === 4) {
-    const gridStyle = document.createElement('style');
-    gridStyle.textContent = '@media (min-width: 721px) {.category-grid {grid-template-columns: repeat(2, minmax(0, 1fr));}}';
-    document.head.appendChild(gridStyle);
-  }
+  if (categories.length === 4) $('#category-grid').classList.add('four-categories');
   $('#category-grid').innerHTML = categories.map(c => `
     <a class="category-card" href="#journal/${encodeURIComponent(c.id)}">
       <div class="category-card-top"><span>${esc(c.en)}</span><span>↗</span></div>
@@ -45,11 +43,20 @@
     </a>
   `).join('');
 
-  function renderPosts() {
+  function renderPosts(restoreFilterFocus = false) {
     const filters = [{id:'all', name:'全部文章'}, ...categories];
     $('#filters').innerHTML = filters.map(c => `<button type="button" class="filter ${c.id === activeCategory ? 'active' : ''}" data-category="${esc(c.id)}" aria-pressed="${c.id === activeCategory}">${esc(c.name)}</button>`).join('');
-    $('#filters').querySelectorAll('button').forEach(btn => btn.addEventListener('click', () => {activeCategory = btn.dataset.category; renderPosts();}));
-    const posts = data.posts.filter(p => activeCategory === 'all' || p.category === activeCategory);
+    $('#filters').querySelectorAll('button').forEach(btn => btn.addEventListener('click', () => {activeCategory = btn.dataset.category; renderPosts(true);}));
+    if (restoreFilterFocus) {
+      const active = [...$('#filters').querySelectorAll('button')].find(btn => btn.dataset.category === activeCategory);
+      active?.focus({preventScroll:true});
+    }
+    const terms = normalize(searchQuery).trim().split(/\s+/).filter(Boolean);
+    const posts = data.posts.filter(p => {
+      if (activeCategory !== 'all' && p.category !== activeCategory) return false;
+      const corpus = normalize([p.title,p.subtitle,p.excerpt,p.author,p.date,categoryName(p.category),...(p.paragraphs || [])].join(' '));
+      return terms.every(term => corpus.includes(term));
+    });
     $('#post-count').textContent = `${posts.length} 篇作品`;
     $('#posts-list').innerHTML = posts.length ? posts.map((p,i) => {
       const catName = categoryName(p.category);
@@ -58,7 +65,7 @@
       return `<article class="post-card ${i===0 ? 'featured-post' : ''}"><a href="${esc(articleLink)}" class="post-card-link">
         <div class="post-thumb">${image}</div><div class="post-card-text"><div class="post-meta">${esc(catName)} <span>／</span> ${esc(p.date)}</div><h3>${esc(p.title)}</h3><p class="post-subtitle">${esc(p.subtitle)}</p><p class="post-excerpt">${esc(p.excerpt)}</p><span class="read-more">閱讀全文 <span>↗</span></span></div>
       </a></article>`;
-    }).join('') : `<div class="empty-state"><span>✳</span><h3>這個專區正在慢慢整理中。</h3><p>這個專區目前正在整理，之後會陸續加入新的文字與作品。</p><a href="#journal/film">先讀電影心得 ↗</a></div>`;
+    }).join('') : searchQuery.trim() ? '<div class="empty-state"><h3>沒有符合的文章</h3><p>請試試其他關鍵字或切換分類。</p></div>' : `<div class="empty-state"><span>✳</span><h3>這個專區正在慢慢整理中。</h3><p>這個專區目前正在整理，之後會陸續加入新的文字與作品。</p><a href="#journal/film">先讀電影心得 ↗</a></div>`;
   }
 
   function renderArticle(slug) {
@@ -83,27 +90,46 @@
     </article>`;
   }
 
-  function route() {
-    const hash = decodeURIComponent(window.location.hash.replace(/^#/, '')) || 'home';
+  function route(moveFocus = false) {
+    const raw = window.location.hash.replace(/^#/, '');
+    let hash = 'home';
+    try { if (raw.length <= 2048) hash = decodeURIComponent(raw) || 'home'; } catch (_) { hash = 'home'; }
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const isArticle = hash.startsWith('read/');
     $('#home-view').hidden = isArticle;
     $('#article-view').hidden = !isArticle;
     if (isArticle) {
       renderArticle(hash.slice(5));
       document.title = `${data.posts.find(p=>p.slug===hash.slice(5))?.title || '文章'}｜${data.site.title}`;
+      const heading = $('#article-body h1');
+      if (heading && moveFocus) { heading.tabIndex = -1; heading.focus({preventScroll:true}); }
       window.scrollTo({top:0,behavior:'instant'});
     } else {
       document.title = `${data.site.title}｜${data.site.subtitle}`;
-      if (hash.startsWith('journal/')) {activeCategory = hash.split('/')[1] || 'all';renderPosts();}
+      if (hash.startsWith('journal/')) {const requested = hash.split('/')[1]; activeCategory = categories.some(c => c.id === requested) ? requested : 'all'; renderPosts();}
+      else if (hash === 'journal') {activeCategory = 'all'; renderPosts();}
       const targetId = hash.split('/')[0];
       requestAnimationFrame(() => {
         const target = document.getElementById(targetId);
-        if (target && hash !== 'home') target.scrollIntoView({behavior:'smooth',block:'start'});
-        else if (hash === 'home') window.scrollTo({top:0,behavior:'smooth'});
+        if (target && hash !== 'home') {
+          if (moveFocus) { const heading = target.querySelector('h1,h2') || target; heading.tabIndex = -1; heading.focus({preventScroll:true}); }
+          target.scrollIntoView({behavior:reduce?'instant':'smooth',block:'start'});
+        } else if (hash === 'home') {
+          if (moveFocus) { const heading = $('#hero-heading'); heading.tabIndex=-1; heading.focus({preventScroll:true}); }
+          window.scrollTo({top:0,behavior:reduce?'instant':'smooth'});
+        }
       });
     }
   }
+  searchInput?.addEventListener('input', () => { searchQuery = searchInput.value; renderPosts(); });
+  $('.skip-link')?.addEventListener('click', event => {
+    event.preventDefault();
+    const destination = $('#article-view').hidden ? $('#home-view') : $('#article-body');
+    destination.tabIndex = -1;
+    destination.focus({preventScroll:true});
+    destination.scrollIntoView({block:'start',behavior:'instant'});
+  });
   renderPosts();
-  window.addEventListener('hashchange',route);
+  window.addEventListener('hashchange', () => route(true));
   route();
 })();
