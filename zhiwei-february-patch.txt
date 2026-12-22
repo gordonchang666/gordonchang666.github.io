@@ -1,0 +1,8 @@
+請在現有 zhiwei.html 的刊物列表內新增以下 HTML，不要覆蓋原檔：
+
+<article>
+  <a href="zhiwei-2027-february.html"><img src="zhiwei-2027-february-01.jpg" alt="知微2027二月號封面" width="240" style="max-width:100%;height:auto" loading="lazy"></a>
+  <h2>2027 二月號｜自由的前提</h2>
+  <p>The Conditions of Freedom｜關於選擇、失敗與接納自己</p>
+  <a href="zhiwei-2027-february.html">線上閱讀</a>　<a href="zhiwei-2027-february.pdf" download>免費下載 PDF</a>
+</article>
